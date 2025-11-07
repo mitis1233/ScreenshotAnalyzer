@@ -1,0 +1,8 @@
+{
+  "ApiKey": "",
+  "ModelName": "gemini-2.5-flash",
+  "TargetWindow": "",
+  "Prompt": "圖片中是一題日文單選題 請只看題目與四個選項 忽略其他畫面\n任務\n1 翻譯題目與四個選項為繁體中文\n2 簡述題意\n3 推論最可能正確答案\n4 為各選項給出答對機率 例 A 70% B 20% C 5% D 5% 並說明原因\n若文字不清楚可合理推測再分析\n用條列式 簡潔自然地回答",
+  "CustomModels": [],
+  "AlwaysOnTop": false
+}

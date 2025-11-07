@@ -1,0 +1,165 @@
+<Window x:Class="ScreenshotAnalyzer.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="設定" 
+        Height="550" 
+        Width="600"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- API Key -->
+        <Label Grid.Row="0" Content="Gemini API Key:" FontWeight="Bold"/>
+        <PasswordBox Grid.Row="1" 
+                     x:Name="ApiKeyBox" 
+                     Margin="5"
+                     Padding="5"/>
+        <CheckBox Grid.Row="1" 
+                  x:Name="ShowApiKeyCheckBox"
+                  Content="顯示 API Key"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Center"
+                  Margin="0,0,10,0"
+                  Checked="ShowApiKeyCheckBox_Changed"
+                  Unchecked="ShowApiKeyCheckBox_Changed"/>
+        <TextBox Grid.Row="1"
+                 x:Name="ApiKeyTextBox"
+                 Visibility="Collapsed"
+                 Margin="5"
+                 Padding="5"/>
+
+        <!-- 模型選擇 -->
+        <Label Grid.Row="2" Content="模型:" FontWeight="Bold" Margin="5,15,5,0"/>
+        <Grid Grid.Row="3" Margin="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            
+            <ComboBox Grid.Column="0"
+                      x:Name="ModelComboBox"
+                      Margin="0,0,5,0"
+                      Padding="2"
+                      Height="28"
+                      FontSize="13"
+                      VerticalContentAlignment="Center"
+                      SelectionChanged="ModelComboBox_SelectionChanged">
+                <!-- 模型列表會動態載入 -->
+            </ComboBox>
+            
+            <Button Grid.Column="1"
+                    Content="➖"
+                    Click="DeleteModelButton_Click"
+                    Background="#f44336"
+                    Foreground="White"
+                    FontSize="12"
+                    Width="32"
+                    Height="28"
+                    Padding="0"
+                    Margin="0,0,0,0"
+                    VerticalAlignment="Center"
+                    ToolTip="刪除自訂模型（預設模型不可刪除）"
+                    x:Name="DeleteModelButton"/>
+        </Grid>
+        
+        <!-- 自訂模型輸入框（初始隱藏） -->
+        <TextBox Grid.Row="3"
+                 x:Name="CustomModelTextBox"
+                 Visibility="Collapsed"
+                 Margin="5"
+                 Padding="5"
+                 ToolTip="輸入自訂模型名稱，例如：gemini-3.0-pro"/>
+        
+        <StackPanel Grid.Row="3" 
+                    x:Name="CustomModelPanel"
+                    Visibility="Collapsed"
+                    Orientation="Horizontal"
+                    Margin="5">
+            <TextBox x:Name="CustomModelInput"
+                     Width="350"
+                     Padding="5"
+                     Margin="0,0,5,0"
+                     ToolTip="輸入自訂模型名稱"/>
+            <Button Content="✓ 確定"
+                    Click="ConfirmCustomModel_Click"
+                    MinWidth="60"
+                    Background="#4CAF50"
+                    Foreground="White"/>
+            <Button Content="✗ 取消"
+                    Click="CancelCustomModel_Click"
+                    MinWidth="60"
+                    Background="#f44336"
+                    Foreground="White"
+                    Margin="5,0,0,0"/>
+        </StackPanel>
+
+        <!-- 目標視窗 -->
+        <Label Grid.Row="4" Content="目標視窗:" FontWeight="Bold" Margin="5,15,5,0"/>
+        <Grid Grid.Row="5" Margin="5">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                
+                <TextBox Grid.Column="0" 
+                         x:Name="WindowTextBox"
+                         Padding="5"
+                         Margin="0,0,5,0"/>
+                <Button Grid.Column="1" 
+                        Content="選擇視窗" 
+                        Click="SelectWindowButton_Click"
+                        MinWidth="100"/>
+                <Button Grid.Column="2" 
+                        Content="🔍 測試截圖" 
+                        Click="TestCaptureButton_Click"
+                        MinWidth="100"
+                        Background="#FF9800"
+                        Foreground="White"
+                        ToolTip="測試當前選擇的視窗截圖效果"/>
+            </Grid>
+
+            <Label Grid.Row="1" Content="分析提示詞:" FontWeight="Bold" Margin="0,10,0,0"/>
+            <TextBox Grid.Row="2" 
+                     x:Name="PromptTextBox"
+                     TextWrapping="Wrap"
+                     AcceptsReturn="True"
+                     VerticalScrollBarVisibility="Auto"
+                     Padding="5"
+                     Margin="0,5,0,0"/>
+        </Grid>
+
+        <!-- 按鈕 -->
+        <StackPanel Grid.Row="6" 
+                    Orientation="Horizontal" 
+                    HorizontalAlignment="Center"
+                    Margin="0,15,0,0">
+            <Button Content="保存" 
+                    Click="SaveButton_Click"
+                    Background="#4CAF50"
+                    Foreground="White"
+                    MinWidth="100"/>
+            <Button Content="取消" 
+                    Click="CancelButton_Click"
+                    Background="#f44336"
+                    Foreground="White"
+                    MinWidth="100"/>
+        </StackPanel>
+    </Grid>
+</Window>
