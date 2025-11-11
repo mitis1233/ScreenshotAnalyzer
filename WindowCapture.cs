@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -32,6 +33,9 @@ namespace ScreenshotAnalyzer
         private static extern IntPtr GetWindowDC(IntPtr hWnd);
 
         [DllImport("user32.dll")]
+        private static extern IntPtr GetDC(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
         private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
 
         [DllImport("user32.dll")]
@@ -45,6 +49,22 @@ namespace ScreenshotAnalyzer
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        private static extern bool UpdateWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool InvalidateRect(IntPtr hWnd, IntPtr lpRect, bool bErase);
+
+        [DllImport("user32.dll")]
+        private static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT
+        {
+            public int X;
+            public int Y;
+        }
 
         [DllImport("gdi32.dll")]
         private static extern bool BitBlt(IntPtr hdcDest, int xDest, int yDest, int wDest, int hDest, IntPtr hdcSrc, int xSrc, int ySrc, int rop);
@@ -113,24 +133,98 @@ namespace ScreenshotAnalyzer
 
         public static IntPtr FindWindowByTitle(string titlePart)
         {
-            IntPtr foundWindow = IntPtr.Zero;
+            var candidates = new List<(IntPtr hWnd, string title, int priority)>();
 
+            // 收集所有匹配的視窗
             EnumWindows((hWnd, lParam) =>
             {
                 if (IsWindowVisible(hWnd))
                 {
                     var title = GetWindowTitle(hWnd);
-                    if (!string.IsNullOrEmpty(title) && 
-                        title.Contains(titlePart, StringComparison.OrdinalIgnoreCase))
+                    if (!string.IsNullOrEmpty(title))
                     {
-                        foundWindow = hWnd;
-                        return false; // 停止列舉
+                        // 計算匹配優先級
+                        int priority = CalculateMatchPriority(title, titlePart);
+                        if (priority > 0)
+                        {
+                            candidates.Add((hWnd, title, priority));
+                        }
                     }
                 }
-                return true;
+                return true; // 繼續列舉所有視窗
             }, IntPtr.Zero);
 
-            return foundWindow;
+            // 如果沒有找到任何匹配
+            if (candidates.Count == 0)
+            {
+                return IntPtr.Zero;
+            }
+
+            // 選擇優先級最高的視窗
+            var best = candidates.OrderByDescending(c => c.priority)
+                                 .ThenBy(c => c.title.Length) // 同優先級選標題最短的
+                                 .First();
+
+            Console.WriteLine($"✓ 找到視窗: '{best.title}' (優先級: {best.priority})");
+            if (candidates.Count > 1)
+            {
+                Console.WriteLine($"  (從 {candidates.Count} 個匹配中選擇)");
+            }
+
+            return best.hWnd;
+        }
+
+        private static int CalculateMatchPriority(string title, string searchTerm)
+        {
+            // 不匹配
+            if (!title.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            {
+                return 0;
+            }
+
+            // 優先級 100: 完全精確匹配（大小寫也相同）
+            if (title == searchTerm)
+            {
+                return 100;
+            }
+
+            // 優先級 90: 精確匹配（忽略大小寫）
+            if (title.Equals(searchTerm, StringComparison.OrdinalIgnoreCase))
+            {
+                return 90;
+            }
+
+            // 優先級 80: 視窗標題正好是搜尋詞（但可能有空格差異）
+            if (title.Trim().Equals(searchTerm.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return 80;
+            }
+
+            // 優先級 70: 搜尋詞是完整的單詞（前後有空格或標點符號）
+            var pattern = $@"\b{System.Text.RegularExpressions.Regex.Escape(searchTerm)}\b";
+            if (System.Text.RegularExpressions.Regex.IsMatch(title, pattern, 
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                return 70;
+            }
+
+            // 優先級 60: 從開頭匹配
+            if (title.StartsWith(searchTerm, StringComparison.OrdinalIgnoreCase))
+            {
+                return 60;
+            }
+
+            // 優先級 50: 從單詞開頭匹配（例如 "VRChat" 匹配 "My VRChat Window"）
+            if (System.Text.RegularExpressions.Regex.IsMatch(title, 
+                $@"\b{System.Text.RegularExpressions.Regex.Escape(searchTerm)}", 
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            {
+                return 50;
+            }
+
+            // 優先級 30: 包含搜尋詞但不是單詞邊界（例如 "VRChat" 匹配 "VRChatTool"）
+            // 這種情況優先級較低，避免誤匹配
+            return 30;
         }
 
         public static Bitmap? CaptureWindow(IntPtr hWnd)
@@ -169,8 +263,34 @@ namespace ScreenshotAnalyzer
 
                 Bitmap? result;
                 
-                // 方法0：BitBlt 方法（對反作弊遊戲最有效）
-                Console.WriteLine("嘗試 BitBlt 方法（適用於反作弊保護的遊戲）...");
+                // 方法0a：屏幕坐標客戶端截圖（最適合視窗大小改變的情況）
+                Console.WriteLine("嘗試屏幕坐標客戶端截圖方法（最適合視窗大小改變）...");
+                result = TryCaptureClientByScreen(hWnd);
+                if (result != null)
+                {
+                    if (wasMinimized)
+                    {
+                        Console.WriteLine("✓ 截圖完成，正在恢復視窗最小化狀態...");
+                        ShowWindow(hWnd, SW_MINIMIZE);
+                    }
+                    return result;
+                }
+                
+                // 方法0b：BitBlt 客戶端區域方法（對視窗化遊戲有效）
+                Console.WriteLine("嘗試 BitBlt 客戶端區域方法（適用於視窗化遊戲）...");
+                result = TryBitBltClient(hWnd);
+                if (result != null)
+                {
+                    if (wasMinimized)
+                    {
+                        Console.WriteLine("✓ 截圖完成，正在恢復視窗最小化狀態...");
+                        ShowWindow(hWnd, SW_MINIMIZE);
+                    }
+                    return result;
+                }
+                
+                // 方法0c：BitBlt 整個視窗方法（對全螢幕遊戲有效）
+                Console.WriteLine("嘗試 BitBlt 整個視窗方法（適用於全螢幕遊戲）...");
                 result = TryBitBlt(hWnd, width, height);
                 if (result != null)
                 {
@@ -387,6 +507,199 @@ namespace ScreenshotAnalyzer
             var sb = new StringBuilder(256);
             GetWindowText(hWnd, sb, sb.Capacity);
             return sb.ToString();
+        }
+
+        private static Bitmap? TryCaptureClientByScreen(IntPtr hWnd)
+        {
+            // 使用屏幕坐標直接截圖，最適合視窗大小改變後的情況
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                try
+                {
+                    if (attempt > 0)
+                    {
+                        Console.WriteLine($"⚠️ 第 {attempt + 1} 次嘗試屏幕坐標截圖...");
+                        Task.Delay(250 * attempt).Wait(); // 更長的延遲
+                    }
+
+                    // 強制視窗置前並更新
+                    try
+                    {
+                        SetForegroundWindow(hWnd);
+                        InvalidateRect(hWnd, IntPtr.Zero, true);
+                        UpdateWindow(hWnd);
+                        Task.Delay(200).Wait(); // 給更多時間渲染
+                    }
+                    catch { }
+
+                    // 獲取客戶端區域尺寸
+                    if (!GetClientRect(hWnd, out RECT clientRect))
+                    {
+                        Console.WriteLine("✗ 無法獲取客戶端區域");
+                        continue;
+                    }
+
+                    int width = clientRect.Right - clientRect.Left;
+                    int height = clientRect.Bottom - clientRect.Top;
+
+                    if (width <= 0 || height <= 0)
+                    {
+                        Console.WriteLine($"✗ 客戶端區域尺寸無效: {width}x{height}");
+                        continue;
+                    }
+
+                    // 將客戶端左上角 (0,0) 轉換為屏幕坐標
+                    POINT point = new POINT { X = 0, Y = 0 };
+                    if (!ClientToScreen(hWnd, ref point))
+                    {
+                        Console.WriteLine("✗ 無法轉換屏幕坐標");
+                        continue;
+                    }
+
+                    Console.WriteLine($"✓ 客戶端區域: {width}x{height}, 屏幕位置: ({point.X}, {point.Y})");
+
+                    // 使用 CopyFromScreen 直接從屏幕抓取
+                    var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+                    using (var graphics = Graphics.FromImage(bitmap))
+                    {
+                        graphics.CopyFromScreen(point.X, point.Y, 0, 0, new Size(width, height), CopyPixelOperation.SourceCopy);
+                    }
+
+                    // 驗證截圖有效性
+                    if (IsBitmapValid(bitmap))
+                    {
+                        Console.WriteLine("✓ 使用屏幕坐標方法成功截圖（最適合視窗大小改變）");
+                        return bitmap;
+                    }
+                    else
+                    {
+                        Console.WriteLine("✗ 屏幕坐標截圖無效（可能需要重試）");
+                        bitmap.Dispose();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"✗ 屏幕坐標截圖異常: {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("✗ 屏幕坐標截圖所有嘗試都失敗");
+            return null;
+        }
+
+        private static Bitmap? TryBitBltClient(IntPtr hWnd)
+        {
+            // 多次嘗試，因為視窗大小改變後可能需要時間穩定
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                try
+                {
+                    if (attempt > 0)
+                    {
+                        Console.WriteLine($"⚠️ 第 {attempt + 1} 次嘗試客戶端截圖...");
+                        Task.Delay(200 * attempt).Wait(); // 漸進式延遲
+                    }
+
+                    // 嘗試將視窗置前（不激活）
+                    try
+                    {
+                        SetForegroundWindow(hWnd);
+                        // 強制更新視窗顯示
+                        InvalidateRect(hWnd, IntPtr.Zero, true);
+                        UpdateWindow(hWnd);
+                        // 等待視窗完全渲染
+                        Task.Delay(150).Wait();
+                    }
+                    catch
+                    {
+                        // 如果置前失敗也繼續嘗試
+                    }
+
+                    // 獲取客戶端區域尺寸
+                    if (!GetClientRect(hWnd, out RECT clientRect))
+                    {
+                        Console.WriteLine("✗ 無法獲取客戶端區域");
+                        continue; // 重試
+                    }
+
+                    int width = clientRect.Right - clientRect.Left;
+                    int height = clientRect.Bottom - clientRect.Top;
+
+                    if (width <= 0 || height <= 0)
+                    {
+                        Console.WriteLine($"✗ 客戶端區域尺寸無效: {width}x{height}");
+                        continue; // 重試
+                    }
+
+                    Console.WriteLine($"✓ 客戶端區域尺寸: {width}x{height}");
+
+                    // 獲取客戶端區域的 Device Context
+                    IntPtr hdcSrc = GetDC(hWnd);
+                    if (hdcSrc == IntPtr.Zero)
+                    {
+                        Console.WriteLine("✗ 無法獲取客戶端 DC");
+                        continue; // 重試
+                    }
+
+                    try
+                    {
+                        // 創建兼容的 DC 和 Bitmap
+                        IntPtr hdcDest = CreateCompatibleDC(hdcSrc);
+                        IntPtr hBitmap = CreateCompatibleBitmap(hdcSrc, width, height);
+                        IntPtr hOld = SelectObject(hdcDest, hBitmap);
+
+                        // 使用 BitBlt 複製客戶端區域內容
+                        bool result = BitBlt(hdcDest, 0, 0, width, height, hdcSrc, 0, 0, SRCCOPY);
+
+                        // 從 HBITMAP 創建 Bitmap
+                        Bitmap? bitmap = null;
+                        if (result)
+                        {
+                            bitmap = Image.FromHbitmap(hBitmap);
+                            
+                            if (IsBitmapValid(bitmap))
+                            {
+                                Console.WriteLine("✓ 使用 BitBlt 客戶端方法成功截圖（最適合視窗化遊戲）");
+                                // 清理資源
+                                SelectObject(hdcDest, hOld);
+                                DeleteObject(hBitmap);
+                                DeleteDC(hdcDest);
+                                ReleaseDC(hWnd, hdcSrc);
+                                return bitmap; // 成功，立即返回
+                            }
+                            else
+                            {
+                                Console.WriteLine("✗ BitBlt 客戶端截圖無效（可能需要重試）");
+                                bitmap.Dispose();
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("✗ BitBlt 調用失敗");
+                        }
+
+                        // 清理資源
+                        SelectObject(hdcDest, hOld);
+                        DeleteObject(hBitmap);
+                        DeleteDC(hdcDest);
+                    }
+                    finally
+                    {
+                        ReleaseDC(hWnd, hdcSrc);
+                    }
+                    
+                    // 如果到這裡表示這次嘗試失敗，繼續下一次重試
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"✗ BitBlt 客戶端方法異常: {ex.Message}");
+                    // 繼續重試
+                }
+            }
+            
+            // 所有重試都失敗
+            Console.WriteLine("✗ BitBlt 客戶端方法所有嘗試都失敗");
+            return null;
         }
 
         private static Bitmap? TryBitBlt(IntPtr hWnd, int width, int height)

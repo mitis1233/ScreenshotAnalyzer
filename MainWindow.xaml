@@ -5,14 +5,16 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="截圖分析工具" 
-        Height="250" 
-        Width="400"
+        Height="350" 
+        Width="500"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize">
+        ResizeMode="CanResize"
+        MinHeight="300"
+        MinWidth="450">
     
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32"
-                      ResizeBorderThickness="0"
+                      ResizeBorderThickness="5"
                       GlassFrameThickness="0"
                       CornerRadius="0"
                       UseAeroCaptionButtons="False"/>
@@ -29,6 +31,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
@@ -49,8 +52,43 @@
                        MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
                        Background="Transparent"/>
             
-            <!-- 置頂按鈕 -->
+            <!-- 設定按鈕 -->
             <Button Grid.Column="2"
+                    x:Name="SettingsButton"
+                    Content="⚙️"
+                    Click="SettingsButton_Click"
+                    Width="32"
+                    Height="32"
+                    FontSize="14"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    ToolTip="設定"
+                    WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}"
+                                            BorderThickness="0">
+                                        <ContentPresenter HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#E0E0E0"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
+            
+            <!-- 置頂按鈕 -->
+            <Button Grid.Column="3"
                     x:Name="TopMostButton"
                     Content="📌"
                     Click="TopMostButton_Click"
@@ -85,7 +123,7 @@
             </Button>
             
             <!-- 關閉按鈕 -->
-            <Button Grid.Column="3"
+            <Button Grid.Column="4"
                     Click="CloseButton_Click"
                     Width="46"
                     Height="32"
@@ -124,50 +162,69 @@
         </Grid>
         
         <!-- 主內容區域 -->
-        <Grid Grid.Row="1" Margin="20">
+        <Grid Grid.Row="1" Margin="10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- 標題 -->
+            <!-- 狀態文字 -->
             <TextBlock Grid.Row="0" 
-                   Text="截圖分析工具" 
-                   FontSize="24" 
-                   FontWeight="Bold" 
-                   HorizontalAlignment="Center"
-                   Margin="0,0,0,20"/>
-
-            <!-- 狀態 -->
-            <TextBlock Grid.Row="1" 
                        x:Name="StatusText"
                        Text="就緒" 
-                       FontSize="14" 
+                       FontSize="16" 
+                       FontWeight="Bold"
                        HorizontalAlignment="Center"
-                       VerticalAlignment="Center"
-                       Foreground="Green"/>
+                       Margin="0,10,0,10"
+                       Foreground="#4CAF50"/>
 
-            <!-- 按鈕 -->
-            <StackPanel Grid.Row="2" 
-                    Orientation="Horizontal" 
-                    HorizontalAlignment="Center">
-            <Button x:Name="CaptureButton" 
-                    Content="📸 截圖並分析" 
+            <!-- 大型截圖按鈕 -->
+            <Button Grid.Row="1" 
+                    x:Name="CaptureButton" 
                     Click="CaptureButton_Click"
                     Background="#4CAF50"
                     Foreground="White"
-                    FontSize="14"
-                    MinWidth="150"/>
-            
-            <Button x:Name="SettingsButton" 
-                    Content="⚙️ 設定" 
-                    Click="SettingsButton_Click"
-                    Background="#2196F3"
-                    Foreground="White"
-                    FontSize="14"
-                    MinWidth="150"/>
-            </StackPanel>
+                    BorderThickness="2"
+                    BorderBrush="#45A049"
+                    Cursor="Hand"
+                    Margin="10">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="border"
+                                            Background="{TemplateBinding Background}"
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="8">
+                                        <Viewbox Margin="40">
+                                            <TextBlock Text="📸 截圖並分析"
+                                                      FontWeight="Bold"
+                                                      Foreground="White">
+                                                <TextBlock.Effect>
+                                                    <DropShadowEffect Color="Black" 
+                                                                     BlurRadius="10" 
+                                                                     ShadowDepth="3" 
+                                                                     Opacity="0.5"/>
+                                                </TextBlock.Effect>
+                                            </TextBlock>
+                                        </Viewbox>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="border" Property="Background" Value="#45A049"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="border" Property="Background" Value="#3D8B40"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
         </Grid>
     </Grid>
 </Window>

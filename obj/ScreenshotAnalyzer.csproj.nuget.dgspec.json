@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "D:\\Other\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj": {}
+    "Z:\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj": {}
   },
   "projects": {
-    "D:\\Other\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj": {
+    "Z:\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\Other\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj",
+        "projectUniqueName": "Z:\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj",
         "projectName": "ScreenshotAnalyzer",
-        "projectPath": "D:\\Other\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj",
+        "projectPath": "Z:\\ScreenshotAnalyzer\\ScreenshotAnalyzer.csproj",
         "packagesPath": "C:\\Users\\BaconEgg\\.nuget\\packages\\",
-        "outputPath": "D:\\Other\\ScreenshotAnalyzer\\obj\\",
+        "outputPath": "Z:\\ScreenshotAnalyzer\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages",

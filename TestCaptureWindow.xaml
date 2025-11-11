@@ -30,12 +30,10 @@
                 BorderThickness="2" 
                 Background="White"
                 CornerRadius="5">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" 
-                         VerticalScrollBarVisibility="Auto">
+            <Viewbox Stretch="Uniform" Margin="10">
                 <Image x:Name="PreviewImage" 
-                       Stretch="Uniform"
-                       Margin="10"/>
-            </ScrollViewer>
+                       Stretch="None"/>
+            </Viewbox>
         </Border>
 
         <!-- 說明和按鈕 -->
